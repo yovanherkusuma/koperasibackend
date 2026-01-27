@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Backend Admin Tester</title>
+    <style>
+        body { font-family: 'Segoe UI', sans-serif; padding: 20px; background: #f0f2f5; color: #333; }
+        .container { max-width: 900px; margin: 0 auto; display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+        .card { background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
+        .full-width { grid-column: span 2; }
+        
+        h2 { margin-top: 0; border-bottom: 2px solid #eee; padding-bottom: 10px; }
+        input { padding: 10px; width: 70%; border: 1px solid #ddd; border-radius: 4px; }
+        
+        button { padding: 10px 20px; cursor: pointer; border: none; border-radius: 4px; font-weight: bold; transition: 0.2s; color: white; margin-top: 5px; }
+        .btn-blue { background-color: #007bff; }
+        .btn-green { background-color: #28a745; }
+        .btn-purple { background-color: #6f42c1; }
+        .btn-orange { background-color: #fd7e14; }
+        button:hover { opacity: 0.9; }
+        button:disabled { background-color: #ccc; cursor: not-allowed; }
+
+        pre { background: #2d2d2d; color: #00ff00; padding: 15px; border-radius: 6px; overflow-x: auto; max-height: 400px; font-size: 13px; }
+        .token-box { word-break: break-all; font-size: 11px; background: #eee; padding: 10px; margin-bottom: 10px; border-radius: 4px; color: #555; }
+        .status { font-weight: bold; margin-bottom: 10px; display: block; }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <div class="card full-width">
+            <h2>🔐 1. Authentication</h2>
+            <div id="authStatus" class="status">Status: Belum Login</div>
+            <button id="loginBtn" class="btn-blue">Login with Google</button>
+            <button id="refreshBtn" class="btn-green" disabled>🔄 Refresh Token</button>
+            <button id="logoutBtn" class="btn-orange" style="display:none;">Logout</button>
+            
+            <div style="margin-top: 15px;">
+                <small>Access Token (Encrypted):</small>
+                <div id="accTokenDisplay" class="token-box">None</div>
+            </div>
+        </div>
+
+        <div class="card full-width">
+            <h2>🚀 2. Test Protected Endpoints</h2>
+            <p>Tombol ini hanya bekerja jika sudah punya Access Token.</p>
+            
+            <button id="getAllUsersBtn" class="btn-purple" disabled>👥 Get All Users</button>
+            <hr>
+            
+            <div style="display: flex; gap: 10px;">
+                <input type="text" id="searchInput" placeholder="Cari nama, email, nik, atau ID...">
+                <button id="searchBtn" class="btn-purple" disabled>🔍 Search</button>
+            </div>
+        </div>
+
+        <div class="card full-width">
+            <h2>📄 Backend Response</h2>
+            <pre id="jsonViewer">...</pre>
+        </div>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+        import { getAuth, GoogleAuthProvider, signInWithPopup, signOut } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+
+        // ==========================================
+        // PASTE CONFIG FIREBASE ANDA DI SINI !!!
+        // ==========================================
+        const firebaseConfig = {
+  apiKey: "AIzaSyDdKSmQ9n2EuXIZV6Dl1Fh_QAgEhpfzwK4",
+  authDomain: "koperasi-gerai.firebaseapp.com",
+  projectId: "koperasi-gerai",
+  storageBucket: "koperasi-gerai.firebasestorage.app",
+  messagingSenderId: "763507725902",
+  appId: "1:763507725902:web:26164e607295d3cfda551f",
+  measurementId: "G-XS22DC845V"
+};
+
+        // SETUP API URL
+        const BASE_URL = "http://103.127.137.20:8080/api/v1"; 
+
+        // Init Firebase
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const provider = new GoogleAuthProvider();
+
+        // State Management
+        let accessToken = "";
+        let refreshToken = "";
+
+        // UI Elements
+        const els = {
+            loginBtn: document.getElementById('loginBtn'),
+            refreshBtn: document.getElementById('refreshBtn'),
+            logoutBtn: document.getElementById('logoutBtn'),
+            getAllBtn: document.getElementById('getAllUsersBtn'),
+            searchBtn: document.getElementById('searchBtn'),
+            searchInput: document.getElementById('searchInput'),
+            status: document.getElementById('authStatus'),
+            accDisplay: document.getElementById('accTokenDisplay'),
+            viewer: document.getElementById('jsonViewer')
+        };
+
+        // --- AUTH ACTIONS ---
+
+        els.loginBtn.addEventListener('click', () => {
+            els.status.innerText = "Processing Google Login...";
+            signInWithPopup(auth, provider)
+                .then(async (result) => {
+                    const idToken = await result.user.getIdToken();
+                    loginToBackend(idToken);
+                })
+                .catch(err => showError(err));
+        });
+
+        async function loginToBackend(idToken) {
+            try {
+                els.status.innerText = "Exchanging token with Backend...";
+                const res = await fetch(`${BASE_URL}/auth/login`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ id_token: idToken })
+                });
+                const data = await res.json();
+                
+                if(res.ok) {
+                    handleLoginSuccess(data);
+                } else {
+                    showError(data.error);
+                }
+            } catch (err) {
+                showError(err.message);
+            }
+        }
+
+        els.refreshBtn.addEventListener('click', async () => {
+            try {
+                els.status.innerText = "Refreshing token...";
+                const res = await fetch(`${BASE_URL}/auth/refresh`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ refresh_token: refreshToken })
+                });
+                const data = await res.json();
+                
+                if(res.ok) {
+                    handleLoginSuccess(data); // Reuse function to update tokens
+                    els.viewer.innerText = "Token Refreshed Successfully!\n" + JSON.stringify(data, null, 2);
+                } else {
+                    showError("Refresh Failed: " + data.error);
+                }
+            } catch (err) {
+                showError(err.message);
+            }
+        });
+
+        els.logoutBtn.addEventListener('click', () => {
+            accessToken = "";
+            refreshToken = "";
+            els.status.innerText = "Logged Out";
+            els.accDisplay.innerText = "None";
+            els.viewer.innerText = "...";
+            toggleButtons(false);
+            signOut(auth);
+        });
+
+        // --- API ACTIONS ---
+
+        els.getAllBtn.addEventListener('click', () => callProtectedApi('/users'));
+
+        els.searchBtn.addEventListener('click', () => {
+            const query = els.searchInput.value;
+            if(!query) return alert("Isi kotak pencarian dulu!");
+            callProtectedApi(`/users/search?q=${query}`);
+        });
+
+        async function callProtectedApi(endpoint) {
+            els.viewer.innerText = "Loading...";
+            try {
+                const res = await fetch(`${BASE_URL}${endpoint}`, {
+                    method: 'GET',
+                    headers: {
+                        'Authorization': `Bearer ${accessToken}` // Kirim Token Enkripsi
+                    }
+                });
+                const data = await res.json();
+                els.viewer.innerText = JSON.stringify(data, null, 2);
+            } catch (err) {
+                els.viewer.innerText = "Error: " + err.message;
+            }
+        }
+
+        // --- HELPERS ---
+
+        function handleLoginSuccess(data) {
+            accessToken = data.access_token;
+            refreshToken = data.refresh_token; // Simpan refresh token
+
+            els.status.innerText = "✅ Login Berhasil (Authenticated)";
+            els.status.style.color = "green";
+            els.accDisplay.innerText = accessToken.substring(0, 80) + "...";
+            els.viewer.innerText = JSON.stringify(data, null, 2);
+            
+            toggleButtons(true);
+        }
+
+        function toggleButtons(isLoggedIn) {
+            els.loginBtn.style.display = isLoggedIn ? 'none' : 'inline-block';
+            els.logoutBtn.style.display = isLoggedIn ? 'inline-block' : 'none';
+            els.refreshBtn.disabled = !isLoggedIn;
+            els.getAllBtn.disabled = !isLoggedIn;
+            els.searchBtn.disabled = !isLoggedIn;
+        }
+
+        function showError(msg) {
+            els.status.innerText = "❌ Error: " + msg;
+            els.status.style.color = "red";
+            els.viewer.innerText = msg;
+        }
+    </script>
+</body>
+</html>
