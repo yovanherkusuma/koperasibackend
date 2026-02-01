@@ -1,5 +1,7 @@
 package models
 
+import "time"
+
 // type AdminLogLogin struct {
 // 	ID        int64     `gorm:"primaryKey;autoIncrement" json:"id"`
 // 	AdminID   int64     `gorm:"not null" json:"admin_id"`
@@ -10,3 +12,10 @@ package models
 // 	// Optional: Relasi agar bisa preload data adminnya
 // 	Admin Admin `gorm:"foreignKey:AdminID"`
 // }
+
+type RefreshToken struct {
+	ID        uint   `gorm:"primaryKey"`
+	UserID    int64  `gorm:"index"`
+	Token     string `gorm:"type:varchar(255);index"` // UUID
+	ExpiresAt time.Time
+}

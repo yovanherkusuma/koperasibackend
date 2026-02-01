@@ -45,8 +45,8 @@ func SetupRoutes(cfg RouteConfig) {
 		// === PUBLIC ROUTES ===
 		auth := api.Group("/auth")
 		{
-			auth.POST("/login", cfg.AuthHandler.Login)
-			auth.POST("/refresh", cfg.AuthHandler.Refresh)
+			auth.POST("/login", cfg.AuthHandler.GoogleLogin)
+			// auth.POST("/refresh", cfg.AuthHandler.Refresh)
 			auth.GET("/verify-instant", cfg.UserHandler.VerifyViaWhatsAppLink)
 		}
 
@@ -69,6 +69,7 @@ func SetupRoutes(cfg RouteConfig) {
 			protected.GET("/users/unverified", cfg.UserHandler.GetUnverified)
 			protected.POST("/users/verify", cfg.UserHandler.VerifyUser)
 			protected.GET("/dashboard/stats", cfg.UserHandler.GetDashboardStats)
+			protected.GET("/userscreen", cfg.UserHandler.GetDashboardStats)
 			protected.PATCH("/users/:id/verify", cfg.UserHandler.VerifyUser)
 			// Nanti tambah route lain di sini (misal Payment, Orders)
 			// protected.GET("/payments", c.PaymentHandler.GetPayments)

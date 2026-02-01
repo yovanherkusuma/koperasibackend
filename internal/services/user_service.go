@@ -10,7 +10,7 @@ import (
 
 type UserService interface {
 	GetAllUsers() ([]models.User, error)
-	SearchUsers(input string) ([]models.User, error)
+	SearchUsers(params models.UserQueryParams) ([]models.User, int64, error)
 	GetUnverifiedUsers() ([]models.User, error)
 	VerifyUser(userID int, req models.VerificationRequest) (*models.User, error)
 	GetDashboardAnalytics() (models.DashboardStats, error)
@@ -29,8 +29,15 @@ func (s *userService) GetAllUsers() ([]models.User, error) {
 	return s.repo.FindAll()
 }
 
-func (s *userService) SearchUsers(input string) ([]models.User, error) {
-	return s.repo.SearchUsers(input)
+func (s *userService) SearchUsers(params models.UserQueryParams) ([]models.User, int64, error) {
+	// Set default value jika kosong
+	if params.Page <= 0 {
+		params.Page = 1
+	}
+	if params.Limit <= 0 {
+		params.Limit = 10
+	}
+	return s.repo.SearchUsers(params)
 }
 
 func (s *userService) GetUnverifiedUsers() ([]models.User, error) {

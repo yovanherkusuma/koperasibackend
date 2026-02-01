@@ -9,7 +9,7 @@ import (
 
 type UserRepository interface {
 	FindAll() ([]models.User, error)
-	SearchUsers(query string) ([]models.User, error)
+	SearchUsers(params models.UserQueryParams) ([]models.User, int64, error)
 	GetUnverifiedUsers() ([]models.User, error)
 	VerifyUser(userID int) error
 	GetDashboardStats() (models.DashboardStats, error)
@@ -34,24 +34,54 @@ func (r *userRepository) FindAll() ([]models.User, error) {
 	return users, err
 }
 
-func (r *userRepository) SearchUsers(query string) ([]models.User, error) {
+func (r *userRepository) SearchUsers(params models.UserQueryParams) ([]models.User, int64, error) {
 	var users []models.User
+	var total int64
 
-	// Siapkan string untuk pencarian "Mirip" (Contains)
-	likeQuery := "%" + query + "%"
+	// 1. Inisialisasi Query Dasar
+	query := r.db.Model(&models.User{})
 
-	// Logika Query:
-	// Cari dimana (Name mirip input) ATAU (Email mirip input) ATAU (ID Member persis input)...
-	// Kita gunakan CAST(id AS CHAR) agar bisa mencari berdasarkan Primary Key ID juga
-	err := r.db.Where("name LIKE ?", likeQuery).
-		Or("email LIKE ?", likeQuery).
-		Or("id_member = ?", query). // ID Member biasanya spesifik
-		Or("nik = ?", query).       // NIK spesifik
-		Or("phone_number LIKE ?", likeQuery).
-		Or("CAST(id AS CHAR) = ?", query). // Cari berdasarkan ID database (Integer)
-		Find(&users).Error
+	// --- BAGIAN YANG DIUBAH (FILTER ENUM) ---
+	// Jika ada request filter status (tidak kosong), maka pasang filter
+	if params.IsVerified != "" {
+		// SQL: WHERE is_verified = 'verified' (misalnya)
+		query = query.Where("is_verified = ?", params.IsVerified)
+	}
+	// ----------------------------------------
 
-	return users, err
+	// 3. SEARCH (Logika Complex OR dibungkus)
+	if params.Search != "" {
+		likeQuery := "%" + params.Search + "%"
+		// PENTING: Gunakan r.db.Where(...) di dalam query.Where(...) untuk membuat kurung ( ... )
+		// SQL Result: AND (name LIKE X OR email LIKE X ...)
+		query = query.Where(
+			r.db.Where("name LIKE ?", likeQuery).
+				Or("email LIKE ?", likeQuery).
+				Or("id_member = ?", params.Search).
+				Or("nik = ?", params.Search).
+				Or("phone_number LIKE ?", likeQuery).
+				Or("CAST(id AS CHAR) = ?", params.Search),
+		)
+	}
+
+	// 4. HITUNG TOTAL (Sebelum Pagination)
+	// Ini penting agar frontend tau total halaman
+	err := query.Count(&total).Error
+	if err != nil {
+		return nil, 0, err
+	}
+
+	// 5. SORTING (Updated At)
+	if params.SortBy != "" {
+		query = query.Order(params.SortBy)
+	}
+
+	// 6. PAGINATION (Offset & Limit)
+	offset := (params.Page - 1) * params.Limit
+
+	err = query.Offset(offset).Limit(params.Limit).Find(&users).Error
+
+	return users, total, err
 }
 
 func (r *userRepository) GetUnverifiedUsers() ([]models.User, error) {

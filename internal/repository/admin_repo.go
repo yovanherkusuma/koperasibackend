@@ -2,6 +2,7 @@ package repository
 
 import (
 	"koperasi_gerai/internal/models"
+	"time"
 
 	"gorm.io/gorm"
 )
@@ -13,6 +14,9 @@ type AdminRepository interface {
 	FindByRefreshToken(refreshToken string) (*models.Admin, error)
 	FindByID(id int) (*models.Admin, error)
 	CreateLoginLog(log *models.AdminLogLogin) error
+	FindByEmail(email string) (*models.Admin, error)
+	CreateUser(user models.User) (*models.User, error)
+	SaveRefreshToken(userID int64, token string, expiration time.Time, userEmail string) error
 }
 
 type adminRepository struct {
@@ -75,12 +79,12 @@ func (r *adminRepository) CreateAdminWithUser(admin *models.Admin, user *models.
 		admin.UserID = user.ID
 
 		// Pastikan field relasi lain juga terisi jika struct Admin belum lengkap
-		if admin.GoogleUID == "" {
-			admin.GoogleUID = user.GoogleUID
-		}
-		if admin.Email == "" {
-			admin.Email = user.Email
-		}
+		// if admin.GoogleUID == "" {
+		// 	admin.GoogleUID = user.GoogleUID
+		// }
+		// if admin.Email == "" {
+		// 	admin.Email = user.Email
+		// }
 
 		// Langkah C: Simpan data ke tabel 'admins'
 		if err := tx.Create(admin).Error; err != nil {
@@ -94,4 +98,29 @@ func (r *adminRepository) CreateAdminWithUser(admin *models.Admin, user *models.
 
 func (r *adminRepository) CreateLoginLog(log *models.AdminLogLogin) error {
 	return r.db.Create(log).Error
+}
+
+func (r *adminRepository) FindByEmail(email string) (*models.Admin, error) {
+	var admin models.Admin
+	err := r.db.Where("email = ?", email).First(&admin).Error
+	if err != nil {
+		return nil, err // Return error jika user tidak ditemukan
+	}
+	return &admin, nil
+}
+
+func (r *adminRepository) CreateUser(user models.User) (*models.User, error) {
+	err := r.db.Create(&user).Error
+	return &user, err
+}
+
+func (r *adminRepository) SaveRefreshToken(userID int64, token string, expiration time.Time, userEmail string) error {
+	err := r.db.Model(&models.Admin{}).
+		Where("user_id = ?", userID). // Sesuaikan: 'user_id' atau 'email' tergantung struktur DB Anda
+		Updates(map[string]interface{}{
+			"refresh_token": token,
+			// "token_expires_at": expiration, // Pastikan nama kolom di DB sesuai
+		}).Error
+
+	return err
 }

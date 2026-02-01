@@ -4,6 +4,7 @@ import (
 	"koperasi_gerai/internal/models"
 	"koperasi_gerai/internal/services"
 	"koperasi_gerai/pkg/utils"
+	"math"
 	"net/http"
 	"strconv"
 
@@ -41,29 +42,47 @@ func (h *UserHandler) GetAllUsers(c *gin.Context) {
 }
 
 func (h *UserHandler) SearchUsers(c *gin.Context) {
-	// 1. Ambil query param 'q' dari URL
-	// Contoh: /api/v1/users/search?q=satri
-	query := c.Query("q")
+	// 1. Parsing Query Param
+	page, _ := strconv.Atoi(c.DefaultQuery("page", "1"))
+	limit, _ := strconv.Atoi(c.DefaultQuery("limit", "10"))
+	search := c.Query("search")
+	sortBy := c.Query("sort_by")
 
-	// Validasi: Jika kosong, jangan search (atau bisa return error)
-	if query == "" {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "Query param 'q' is required"})
-		return
+	// --- BAGIAN YANG DIUBAH ---
+	// Ambil query param "status"
+	// Contoh URL: /users?status=pending
+	status := c.Query("status")
+	// --------------------------
+
+	// 2. Masukkan ke Struct Params
+	params := models.UserQueryParams{
+		Page:       page,
+		Limit:      limit,
+		Search:     search,
+		SortBy:     sortBy,
+		IsVerified: status, // Masukkan string status ke sini
 	}
 
-	// 2. Panggil Service
-	users, err := h.service.SearchUsers(query)
+	// 3. Panggil Service
+	users, total, err := h.service.SearchUsers(params)
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "Gagal mencari user"})
+		utils.ResponseError(c, http.StatusInternalServerError, "Gagal mengambil data user")
 		return
 	}
 
-	// 3. Return Hasil
+	totalPages := int(math.Ceil(float64(total) / float64(limit)))
+
 	c.JSON(http.StatusOK, gin.H{
-		"message": "Search results",
-		"query":   query,
-		"total":   len(users),
+		"success": true,
+		"message": "List user fetched successfully",
 		"data":    users,
+		"meta": gin.H{
+			"current_page":  page,
+			"limit":         limit,
+			"total_data":    total,
+			"total_page":    totalPages,
+			"filter_status": status, // Opsional: Info balik filter yang dipakai
+		},
 	})
 }
 

@@ -29,3 +29,17 @@ type UpdateProfileRequest struct {
 	Phone    string `json:"phone"`
 	Address  string `json:"address"`
 }
+
+type UserQueryParams struct {
+	Page       int    `json:"page"`
+	Limit      int    `json:"limit"`
+	Search     string `json:"search"`
+	IsVerified string `json:"is_verified"` // Pakai pointer agar bisa membedakan false vs nil (tidak difilter)
+	SortBy     string `json:"sort_by"`     // Contoh: "updated_at desc"
+}
+
+type LoginResponse struct {
+	AccessToken  string `json:"access_token"`  // Token JWT (15 menit - 1 jam)
+	RefreshToken string `json:"refresh_token"` // Token UUID (30 hari)
+	// User         User   `json:"user"`          // Data profil user (ID, Nama, Role, dll)
+}

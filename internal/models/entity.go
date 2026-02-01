@@ -18,15 +18,15 @@ type Role struct {
 type User struct {
 	ID            int64      `gorm:"primaryKey;autoIncrement" json:"id"`
 	IDMember      *string    `gorm:"unique;column:id_member" json:"id_member"` // Pointer agar bisa NULL di DB
-	GoogleUID     string     `gorm:"unique;column:google_uid" json:"google_uid"`
+	GoogleUID     *string    `gorm:"column:google_uid" json:"google_uid"`
 	Name          string     `gorm:"column:name" json:"name"`
 	Email         string     `gorm:"unique;column:email" json:"email"`
-	NPWP          string     `gorm:"column:npwp" json:"npwp"`
+	NPWP          *string    `gorm:"column:npwp" json:"npwp"`
 	NIK           *string    `gorm:"unique;column:nik" json:"nik"`
-	PlaceOfBirth  string     `gorm:"column:place_of_birth" json:"place_of_birth"`
+	PlaceOfBirth  *string    `gorm:"column:place_of_birth" json:"place_of_birth"`
 	Birth         *time.Time `gorm:"column:birth;type:date" json:"birth"` // Pointer agar bisa NULL
 	Gender        string     `gorm:"column:gender" json:"gender"`
-	Address       string     `gorm:"column:address" json:"address"`
+	Address       *string    `gorm:"column:address" json:"address"`
 	PosCode       string     `gorm:"column:pos_code" json:"pos_code"`
 	Religion      string     `gorm:"column:religion" json:"religion"`
 	MaritalStatus string     `gorm:"column:marital_status" json:"marital_status"`
@@ -34,10 +34,10 @@ type User struct {
 	Citizenship   string     `gorm:"column:citizenship" json:"citizenship"`
 	ActivePeriod  string     `gorm:"column:active_period" json:"active_period"`
 	BloodType     string     `gorm:"column:blood_type" json:"blood_type"`
-	PhoneNumber   string     `gorm:"column:phone_number" json:"phone_number"`
+	PhoneNumber   *string    `gorm:"column:phone_number" json:"phone_number"`
 
 	// is_verified tinyint(1) -> bool di Go
-	IsVerified string `gorm:"type:enum('none','pending','verified','rejected');default:'none'" json:"is_verified"`
+	IsVerified string `gorm:"type:enum('none','pending','verified','rejected');default:'pending'" json:"is_verified"`
 
 	RejectedReason   string `gorm:"column:rejected_reason" json:"rejected_reason"`
 	RegisterLocation string `gorm:"column:register_location" json:"register_location"`
@@ -59,16 +59,17 @@ type User struct {
 }
 
 type Admin struct {
-	ID        int       `gorm:"primaryKey" json:"id"`
-	UserID    int64     `json:"user_id"` // Foreign Key ke User
-	User      User      `gorm:"foreignKey:UserID" json:"user"`
-	Role      string    `gorm:"column:role" json:"role"`
-	GoogleUID string    `json:"google_uid"`
-	Email     string    `json:"email"`
-	Name      string    `json:"name"`
-	IsActive  bool      `json:"is_active"`
-	CreatedAt time.Time `json:"created_at"`
-	UpdatedAt time.Time `json:"updated_at"`
+	ID           int       `gorm:"primaryKey" json:"id"`
+	UserID       int64     `json:"user_id"` // Foreign Key ke User
+	User         User      `gorm:"foreignKey:UserID" json:"user"`
+	Role         string    `gorm:"column:role" json:"role"`
+	GoogleUID    string    `json:"google_uid"`
+	Email        string    `json:"email"`
+	Name         string    `json:"name"`
+	IsActive     bool      `json:"is_active"`
+	CreatedAt    time.Time `json:"created_at"`
+	UpdatedAt    time.Time `json:"updated_at"`
+	RefreshToken string    `json:"refresh_token"`
 }
 
 type AdminLogLogin struct {
