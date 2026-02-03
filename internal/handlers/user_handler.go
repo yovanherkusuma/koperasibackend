@@ -190,3 +190,17 @@ func (h *UserHandler) UpdateProfile(c *gin.Context) {
 
 	utils.ResponseSuccess(c, nil, "Profil berhasil diperbarui")
 }
+
+func (h *UserHandler) FindUserByID(c *gin.Context) {
+	userID, _ := strconv.Atoi(c.Param("id"))
+	user, err := h.service.FindUserByID(userID)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Gagal mengambil data statistik"})
+		return
+	}
+
+	c.JSON(http.StatusOK, gin.H{
+		"message": "Data Dashboard Admin",
+		"data":    user,
+	})
+}

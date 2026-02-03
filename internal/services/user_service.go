@@ -15,6 +15,7 @@ type UserService interface {
 	VerifyUser(userID int, req models.VerificationRequest) (*models.User, error)
 	GetDashboardAnalytics() (models.DashboardStats, error)
 	UpdateProfile(userID int, req models.UpdateProfileRequest) error
+	FindUserByID(userID int) (*models.User, error)
 }
 
 type userService struct {
@@ -113,4 +114,8 @@ func (s *userService) UpdateProfile(userID int, req models.UpdateProfileRequest)
 
 	// 3. Update ke Repository
 	return s.repo.UpdateUser(userID, req)
+}
+
+func (s *userService) FindUserByID(UserID int) (*models.User, error) {
+	return s.repo.FindUserByID(UserID)
 }

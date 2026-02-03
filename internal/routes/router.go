@@ -59,6 +59,7 @@ func SetupRoutes(cfg RouteConfig) {
 			protected.POST("/users/verify", cfg.UserHandler.VerifyUser)
 			protected.GET("/dashboard/stats", cfg.UserHandler.GetDashboardStats)
 			protected.GET("/userscreen", cfg.UserHandler.GetDashboardStats)
+			protected.GET("/users/:id", cfg.UserHandler.FindUserByID)
 			protected.PATCH("/users/:id/verify", cfg.UserHandler.VerifyUser)
 			// Nanti tambah route lain di sini (misal Payment, Orders)
 			// protected.GET("/payments", c.PaymentHandler.GetPayments)
