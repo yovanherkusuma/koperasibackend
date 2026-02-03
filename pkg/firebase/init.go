@@ -29,6 +29,6 @@ func SetupFirebase() (*auth.Client, error) {
 		return nil, err
 	}
 
-	log.Println("🔥 Firebase Auth Client Initialized!")
+	log.Println("Firebase Auth Client Initialized!")
 	return client, nil
 }

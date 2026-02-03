@@ -25,32 +25,32 @@ type User struct {
 	NIK           *string    `gorm:"unique;column:nik" json:"nik"`
 	PlaceOfBirth  *string    `gorm:"column:place_of_birth" json:"place_of_birth"`
 	Birth         *time.Time `gorm:"column:birth;type:date" json:"birth"` // Pointer agar bisa NULL
-	Gender        string     `gorm:"column:gender" json:"gender"`
+	Gender        *string    `gorm:"column:gender" json:"gender"`
 	Address       *string    `gorm:"column:address" json:"address"`
-	PosCode       string     `gorm:"column:pos_code" json:"pos_code"`
-	Religion      string     `gorm:"column:religion" json:"religion"`
-	MaritalStatus string     `gorm:"column:marital_status" json:"marital_status"`
-	Job           string     `gorm:"column:job" json:"job"`
-	Citizenship   string     `gorm:"column:citizenship" json:"citizenship"`
-	ActivePeriod  string     `gorm:"column:active_period" json:"active_period"`
-	BloodType     string     `gorm:"column:blood_type" json:"blood_type"`
+	PosCode       *string    `gorm:"column:pos_code" json:"pos_code"`
+	Religion      *string    `gorm:"column:religion" json:"religion"`
+	MaritalStatus *string    `gorm:"column:marital_status" json:"marital_status"`
+	Job           *string    `gorm:"column:job" json:"job"`
+	Citizenship   *string    `gorm:"column:citizenship" json:"citizenship"`
+	ActivePeriod  *string    `gorm:"column:active_period" json:"active_period"`
+	BloodType     *string    `gorm:"column:blood_type" json:"blood_type"`
 	PhoneNumber   *string    `gorm:"column:phone_number" json:"phone_number"`
 
 	// is_verified tinyint(1) -> bool di Go
 	IsVerified string `gorm:"type:enum('none','pending','verified','rejected');default:'pending'" json:"is_verified"`
 
-	RejectedReason   string `gorm:"column:rejected_reason" json:"rejected_reason"`
-	RegisterLocation string `gorm:"column:register_location" json:"register_location"`
-	RegisterIP       string `gorm:"column:register_ip" json:"register_ip"`
+	RejectedReason   *string `gorm:"column:rejected_reason" json:"rejected_reason"`
+	RegisterLocation *string `gorm:"column:register_location" json:"register_location"`
+	RegisterIP       *string `gorm:"column:register_ip" json:"register_ip"`
 
 	// Foto-foto
 	KTPPicture     *string `gorm:"column:ktp_picture" json:"ktp_picture"`
-	ProfilePicture string  `gorm:"column:profile_picture" json:"profile_picture"`
-	GooglePicture  string  `gorm:"column:google_picture" json:"google_picture"`
+	ProfilePicture *string `gorm:"column:profile_picture" json:"profile_picture"`
+	GooglePicture  *string `gorm:"column:google_picture" json:"google_picture"`
 
-	LastEducation string `gorm:"column:last_education" json:"last_education"`
-	ActiveAs      string `gorm:"column:active_as" json:"active_as"`
-	MotherName    string `gorm:"column:mother_name" json:"mother_name"` // Encrypted logic handled in service ideally
+	LastEducation *string `gorm:"column:last_education" json:"last_education"`
+	ActiveAs      *string `gorm:"column:active_as" json:"active_as"`
+	MotherName    *string `gorm:"column:mother_name" json:"mother_name"` // Encrypted logic handled in service ideally
 
 	// Timestamps
 	CreatedAt time.Time      `gorm:"autoCreateTime" json:"created_at"`

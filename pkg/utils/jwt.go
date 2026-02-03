@@ -16,11 +16,12 @@ type Claims struct {
 	UserID int64  `json:"user_id"`
 	Name   string `json:"name"`
 	Email  string `json:"email"`
+	Role   string `json:"role"`
 	jwt.RegisteredClaims
 }
 
 // === FUNGSI UTAMA: MEMBUAT TOKEN ===
-func GenerateJWT(userID int64, Name string, Email string) (string, error) {
+func GenerateJWT(userID int64, Name string, Email string, Role string) (string, error) {
 	// 1. Tentukan Durasi Token (Access Token biasanya singkat, misal 1 Jam)
 	expirationTime := time.Now().Add(1 * time.Hour)
 
@@ -28,6 +29,8 @@ func GenerateJWT(userID int64, Name string, Email string) (string, error) {
 	claims := &Claims{
 		UserID: userID,
 		Name:   Name,
+		Email:  Email,
+		Role:   Role,
 		RegisteredClaims: jwt.RegisteredClaims{
 			ExpiresAt: jwt.NewNumericDate(expirationTime),
 			IssuedAt:  jwt.NewNumericDate(time.Now()),

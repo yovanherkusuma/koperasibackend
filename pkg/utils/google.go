@@ -70,8 +70,8 @@ func ValidateGoogleToken(idToken string) (*GooglePayload, error) {
 	// === 1. JALAN TIKUS BUAT POSTMAN (Start) ===
 	if idToken == "TOKEN_RAHASIA_XIXIXIX" {
 		return &GooglePayload{
-			Email:   "tester_firebase@gmail.com",
-			Name:    "Tester Firebase",
+			Email:   "tester_postman@gmail.com",
+			Name:    "Mr. Tester Postman",
 			Picture: "https://dummy.com/pic.png",
 			UID:     "uid_palsu_12345", // UID Dummy
 		}, nil

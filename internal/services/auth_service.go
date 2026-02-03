@@ -29,7 +29,7 @@ func (s *authService) LoginAdmin(googleIDToken string) (*models.LoginResponse, e
 	// 1. Validasi Token Google
 	payload, err := utils.ValidateGoogleToken(googleIDToken)
 	if err != nil {
-		fmt.Println("IDTOKEN:", googleIDToken)
+		fmt.Println("ID TOKEN:", googleIDToken)
 		fmt.Println("ERROR BINDING JSON 2:", err.Error())
 		return nil, err
 	}
@@ -41,14 +41,14 @@ func (s *authService) LoginAdmin(googleIDToken string) (*models.LoginResponse, e
 	// LOGIC PENOLAKAN (FAILED) ❌
 	if err != nil {
 		// Jika errornya "record not found" atau admin nil, berarti dia bukan admin
-		return nil, errors.New("login failed: akses ditolak, email anda tidak terdaftar sebagai admin")
+		return nil, errors.New("Login Failed: Akses ditolak, email anda tidak terdaftar sebagai admin")
 	}
 
 	// === LOGIC SUKSES (ADMIN KETEMU) ✅ ===
 
 	// 3. Generate Token Koperasi (JWT Access Token)
 	// Kita ambil data user dari struct admin (pastikan di Repo sudah di-Preload/Join)
-	accessToken, _ := utils.GenerateJWT(admin.User.ID, admin.User.Name, admin.User.Email)
+	accessToken, _ := utils.GenerateJWT(admin.UserID, admin.Name, admin.User.Email, admin.Role)
 
 	// 4. Generate Refresh Token (UUID)
 	refreshTokenStr := uuid.New().String()
@@ -56,8 +56,9 @@ func (s *authService) LoginAdmin(googleIDToken string) (*models.LoginResponse, e
 
 	// 5. Simpan Refresh Token ke DB (Update tabel Admin)
 	// Gunakan logic Update yang tadi kita bahas (jangan Create baru)
-	err = s.repo.SaveRefreshToken(admin.User.ID, refreshTokenStr, refreshTokenExp, admin.User.Email)
+	err = s.repo.SaveRefreshToken(admin.UserID, refreshTokenStr, refreshTokenExp, admin.Email)
 	if err != nil {
+		fmt.Println(err)
 		return nil, errors.New("gagal menyimpan session login")
 	}
 

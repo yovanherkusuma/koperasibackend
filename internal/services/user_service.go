@@ -9,7 +9,7 @@ import (
 )
 
 type UserService interface {
-	GetAllUsers() ([]models.User, error)
+	GetAllUsers() ([]models.FindAllStruct, error)
 	SearchUsers(params models.UserQueryParams) ([]models.User, int64, error)
 	GetUnverifiedUsers() ([]models.User, error)
 	VerifyUser(userID int, req models.VerificationRequest) (*models.User, error)
@@ -25,7 +25,7 @@ func NewUserService(repo repository.UserRepository) UserService {
 	return &userService{repo}
 }
 
-func (s *userService) GetAllUsers() ([]models.User, error) {
+func (s *userService) GetAllUsers() ([]models.FindAllStruct, error) {
 	return s.repo.FindAll()
 }
 

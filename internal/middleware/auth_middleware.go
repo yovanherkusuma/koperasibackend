@@ -45,8 +45,9 @@ func AuthMiddleware() gin.HandlerFunc {
 		// 4. SIMPAN INFO KE CONTEXT
 		// 'claims' adalah struct yang kita definisikan di jwt.go (UserID & Role)
 		c.Set("user_id", claims.UserID)
-		c.Set("role", claims.Name)
-		c.Set("role", claims.Email)
+		c.Set("name", claims.Name)
+		c.Set("email", claims.Email)
+		c.Set("role", claims.Role)
 
 		// 5. Lanjut
 		c.Next()
