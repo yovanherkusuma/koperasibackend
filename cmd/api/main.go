@@ -107,12 +107,18 @@ func main() {
 		MaxAge:           12 * time.Hour,
 	}))
 
+	// -- Admin Device Token
+	adminDeviceTokenRepo := repository.NewAdminDeviceTokenRepository(db)
+	adminDeviceTokenService := services.NewAdminDeviceTokenService(adminDeviceTokenRepo)
+	adminDeviceTokenHandler := handlers.NewAdminDeviceTokenHandler(adminDeviceTokenService)
+
 	// 6. Setup Routes
 	routes.SetupRoutes(routes.RouteConfig{
-		App:         r,
-		DB:          db,
-		AuthHandler: authHandler,
-		UserHandler: userHandler,
+		App:                     r,
+		DB:                      db,
+		AuthHandler:             authHandler,
+		UserHandler:             userHandler,
+		AdminDeviceTokenHandler: adminDeviceTokenHandler,
 	})
 
 	// 7. Jalankan Server
