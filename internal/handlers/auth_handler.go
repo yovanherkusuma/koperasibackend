@@ -35,15 +35,16 @@ func (h *AuthHandler) GoogleLogin(c *gin.Context) {
 
 		fmt.Println("ERROR BINDING JSON:", err.Error())
 
-		utils.ResponseError(c, http.StatusBadRequest, "Format Data Salah: "+err.Error())
+		utils.ResponseError(c, http.StatusBadRequest, "ID Token tidak boleh kosong", err.Error())
 		return
 	}
 
 	// 2. Panggil Service
 	resp, err := h.service.LoginAdmin(req.IDToken)
+	pesanError := fmt.Sprintf("Token Firebase yang diterima tidak valid atau expired, ID TOKEN : %s", req.IDToken)
 	if err != nil {
 		// Error biasanya karena Token Google Expired/Palsu
-		utils.ResponseError(c, http.StatusUnauthorized, err.Error())
+		utils.ResponseError(c, http.StatusUnauthorized, pesanError, err.Error())
 		return
 	}
 

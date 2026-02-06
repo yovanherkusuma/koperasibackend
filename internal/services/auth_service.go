@@ -29,8 +29,6 @@ func (s *authService) LoginAdmin(googleIDToken string) (*models.LoginResponse, e
 	// 1. Validasi Token Google
 	payload, err := utils.ValidateGoogleToken(googleIDToken)
 	if err != nil {
-		fmt.Println("ID TOKEN:", googleIDToken)
-		fmt.Println("ERROR BINDING JSON 2:", err.Error())
 		return nil, err
 	}
 

@@ -14,11 +14,11 @@ type Response struct {
 }
 
 // Ini fungsi yang Anda panggil tadi
-func ResponseError(c *gin.Context, code int, message string) {
+func ResponseError(c *gin.Context, code int, message string, errMessage string) {
 	c.JSON(code, Response{
 		Success: false,
-		Message: "Terjadi Kesalahan",
-		Error:   message,
+		Message: message,
+		Error:   errMessage,
 	})
 }
 

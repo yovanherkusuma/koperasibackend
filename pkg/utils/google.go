@@ -96,7 +96,7 @@ func ValidateGoogleToken(idToken string) (*GooglePayload, error) {
 	// 3. VERIFIKASI TOKEN (Intinya disini)
 	token, err := client.VerifyIDToken(ctx, idToken)
 	if err != nil {
-		return nil, errors.New("token firebase tidak valid atau expired")
+		return nil, errors.New(err.Error())
 	}
 
 	// 4. Ambil Data User

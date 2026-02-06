@@ -84,7 +84,7 @@ func main() {
 			}
 
 			// Format String: Tambahkan variable 'user'
-			return fmt.Sprintf("%s %3d %s| %5v | %15s | %-20s | %-7s |%s %-7s %s %#v| %s\n%s",
+			return fmt.Sprintf("%s %3d %s| %-5v | %10s | %-10s | %-7s |%s %-7s %s %#v| %s\n%s",
 				statusColor, param.StatusCode, resetColor,
 				param.Latency,
 				param.ClientIP,

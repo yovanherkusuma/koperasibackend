@@ -46,6 +46,7 @@ func SetupRoutes(cfg RouteConfig) {
 
 		// Pasang Auth Middleware (Cek Token Valid & Ambil Role)
 		protected.Use(middleware.AuthMiddleware())
+		protected.Use(middleware.DynamicRBAC(db))
 		// Pasang Activity Logger Middleware
 		protected.Use(middleware.ActivityLogger(logRepo, adminRepo))
 		// Pasang Custom RBAC Middleware (Cek Database Permission)
