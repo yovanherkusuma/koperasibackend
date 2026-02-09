@@ -12,10 +12,11 @@ import (
 // Struct untuk menampung semua dependency yang dibutuhkan Router
 // Agar parameternya tidak kepanjangan di function
 type RouteConfig struct {
-	App         *gin.Engine
-	DB          *sql.DB
-	AuthHandler *handlers.AuthHandler
-	UserHandler *handlers.UserHandler
+	App                     *gin.Engine
+	DB                      *sql.DB
+	AuthHandler             *handlers.AuthHandler
+	UserHandler             *handlers.UserHandler
+	AdminDeviceTokenHandler *handlers.AdminDeviceTokenHandler
 }
 
 func SetupRoutes(cfg RouteConfig) {
@@ -64,6 +65,7 @@ func SetupRoutes(cfg RouteConfig) {
 			protected.PATCH("/users/:id/verify", cfg.UserHandler.VerifyUser)
 			// Nanti tambah route lain di sini (misal Payment, Orders)
 			// protected.GET("/payments", c.PaymentHandler.GetPayments)
+			protected.POST("/admin/device-token", cfg.AdminDeviceTokenHandler.Save)
 		}
 	}
 }
