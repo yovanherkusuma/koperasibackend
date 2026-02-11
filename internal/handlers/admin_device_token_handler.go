@@ -26,7 +26,7 @@ type saveDeviceTokenRequest struct {
 }
 
 func (h *AdminDeviceTokenHandler) Save(c *gin.Context) {
-	adminIDAny, exists := c.Get("admin_id")
+	adminIDAny, exists := c.Get("user_id")
 	if !exists {
 		c.JSON(http.StatusUnauthorized, gin.H{"error": "unauthorized"})
 		return

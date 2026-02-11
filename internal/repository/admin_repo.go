@@ -10,7 +10,7 @@ import (
 
 type AdminRepository interface {
 	FindByGoogleUID(uid string) (*models.Admin, error)
-	CreateAdminWithUser(admin *models.Admin, user *models.User) error
+	CreateTestAdmin(admin *models.Admin) (*models.Admin, error)
 	UpdateRefreshToken(adminID int, refreshToken string) error
 	FindByRefreshToken(refreshToken string) (*models.Admin, error)
 	FindByID(id int) (*models.Admin, error)
@@ -18,6 +18,8 @@ type AdminRepository interface {
 	FindByEmail(email string) (*models.Admin, error)
 	CreateUser(user models.User) (*models.User, error)
 	SaveRefreshToken(userID int64, token string, expiration time.Time, userEmail string) error
+	UpdateFCMToken(adminID int64, token string) error
+	GetTokensByRole(role string) ([]string, error)
 }
 
 type adminRepository struct {
@@ -166,81 +168,29 @@ func (r *adminRepository) FindByGoogleUID(uid string) (*models.Admin, error) {
 }
 
 // 2. Menyimpan Admin Baru + User Baru (TRANSACTION)
-func (r *adminRepository) CreateAdminWithUser(admin *models.Admin, user *models.User) error {
-	// 1. Mulai Transaction
-	tx, err := r.db.Begin()
-	if err != nil {
-		return err
-	}
 
-	// --- LANGKAH A: INSERT KE TABEL USERS ---
+func (r *adminRepository) CreateTestAdmin(admin *models.Admin) (*models.Admin, error) {
+	tx, _ := r.db.Begin()
 
-	// Siapkan query. Sesuaikan field dengan struct User Anda.
-	// Berdasarkan referensi Scan Anda: User punya Email & GoogleUID.
-	userQuery := `
-        INSERT INTO users (email, google_uid, created_at, updated_at) 
-        VALUES (?, ?, ?, ?)
-    `
-
-	now := time.Now()
-
-	// Eksekusi menggunakan 'tx' (bukan r.db)
-	res, err := tx.Exec(userQuery,
-		user.Email,
-		user.GoogleUID, // Pointer aman, jika nil akan jadi NULL di DB
-		now,
-		now,
-	)
-
-	if err != nil {
-		tx.Rollback() // ❌ Gagal? Batalkan semua!
-		return err
-	}
-
-	// Ambil ID User yang baru saja dibuat (Auto Increment)
-	lastUserID, err := res.LastInsertId()
+	// 1. Insert ke tabel USERS
+	res, err := tx.Exec("INSERT INTO users (name, email, google_uid, is_verified, updated_at) VALUES (?, ?, ?, ?, ?)",
+		admin.User.Name, admin.User.Email, admin.User.GoogleUID, "pending", time.Now())
 	if err != nil {
 		tx.Rollback()
-		return err
+		return nil, err
 	}
+	userID, _ := res.LastInsertId()
+	admin.UserID = int64(userID) // Simpan ID baru
 
-	// Update struct User dan set ke Admin
-	user.ID = int64(lastUserID)
-	admin.UserID = int64(lastUserID)
-
-	// --- LANGKAH B: INSERT KE TABEL ADMINS ---
-
-	// Berdasarkan referensi Scan Anda: Admin punya Name, Role, RefreshToken
-	adminQuery := `
-        INSERT INTO admins (user_id, name, role, refresh_token, created_at, updated_at) 
-        VALUES (?, ?, ?, ?, ?, ?)
-    `
-
-	// Eksekusi Insert Admin
-	resAdmin, err := tx.Exec(adminQuery,
-		admin.UserID,       // Foreign Key dari langkah A
-		admin.Name,         // Sesuai referensi Anda (ada di tabel admin)
-		admin.Role,         // Sesuai referensi Anda
-		admin.RefreshToken, // Pointer aman
-		now,
-		now,
-	)
-
+	// 2. Insert ke tabel ADMINS
+	_, err = tx.Exec("INSERT INTO admins (user_id, role, name, google_uid, email) VALUES (?, ?, ?, ?, ?)", userID, admin.Role, admin.User.Name, admin.User.GoogleUID, admin.User.Email)
 	if err != nil {
-		tx.Rollback() // ❌ Gagal di langkah kedua? Batalkan user yg tadi dibuat!
-		return err
+		tx.Rollback()
+		return nil, err
 	}
 
-	// Ambil ID Admin (Opsional, biar struct admin lengkap)
-	lastAdminID, _ := resAdmin.LastInsertId()
-	admin.ID = int(lastAdminID)
-
-	// --- LANGKAH C: COMMIT (Simpan Permanen) ---
-	if err = tx.Commit(); err != nil {
-		return err
-	}
-
-	return nil
+	tx.Commit()
+	return admin, nil
 }
 
 func (r *adminRepository) CreateLoginLog(log *models.AdminLogLogin) error {
@@ -395,4 +345,41 @@ func (r *adminRepository) SaveRefreshToken(userID int64, token string, expiratio
 	}
 
 	return nil
+}
+
+func (r *adminRepository) UpdateFCMToken(adminID int64, token string) error {
+	fmt.Println("token : ", token)
+	query := `UPDATE admins SET fcm_token = ? WHERE user_id = ?`
+	res, err := r.db.Exec(query, token, adminID)
+	if err != nil {
+		fmt.Println("❌ SQL Error:", err) // Print error SQL
+		return err
+	}
+
+	// Cek berapa baris yang berubah
+	count, _ := res.RowsAffected()
+	fmt.Printf("✅ SQL Success. Baris yang diupdate: %d (ID: %d)\n", count, adminID)
+
+	return nil
+}
+
+func (r *adminRepository) GetTokensByRole(role string) ([]string, error) {
+	// Kita filter yang tokennya TIDAK NULL dan TIDAK KOSONG
+	query := `SELECT fcm_token FROM admins WHERE role = ? AND fcm_token IS NOT NULL AND fcm_token != ''`
+
+	rows, err := r.db.Query(query, role)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var tokens []string
+	for rows.Next() {
+		var token string
+		if err := rows.Scan(&token); err != nil {
+			continue // Skip jika ada data error
+		}
+		tokens = append(tokens, token)
+	}
+	return tokens, nil
 }

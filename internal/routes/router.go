@@ -65,7 +65,8 @@ func SetupRoutes(cfg RouteConfig) {
 			protected.PATCH("/users/:id/verify", cfg.UserHandler.VerifyUser)
 			// Nanti tambah route lain di sini (misal Payment, Orders)
 			// protected.GET("/payments", c.PaymentHandler.GetPayments)
-			protected.POST("/admin/device-token", cfg.AdminDeviceTokenHandler.Save)
+			protected.POST("/admin/device-token", cfg.AuthHandler.UpdateFCMToken)
+			protected.POST("/admin/test-notification", cfg.AuthHandler.SendTestNotification)
 		}
 	}
 }

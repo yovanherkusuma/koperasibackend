@@ -14,6 +14,8 @@ import (
 
 type AuthService interface {
 	LoginAdmin(googleIDToken string) (*models.LoginResponse, error)
+	UpdateFCMToken(adminID int64, token string) error
+	GetTokensByRole(role string) ([]string, error)
 }
 
 type authService struct {
@@ -36,11 +38,58 @@ func (s *authService) LoginAdmin(googleIDToken string) (*models.LoginResponse, e
 	// Kita cari data admin, pastikan function ini Join ke tabel User untuk dapat Nama/ID
 	admin, err := s.repo.FindByEmail(payload.Email)
 
-	// LOGIC PENOLAKAN (FAILED) ❌
+	// === 🔥 MODIFIKASI: AUTO REGISTER (TEMPORARY) 🔥 ===
 	if err != nil {
-		// Jika errornya "record not found" atau admin nil, berarti dia bukan admin
-		return nil, errors.New("Login Failed: Akses ditolak, email anda tidak terdaftar sebagai admin")
+		// Jika tidak ketemu, kita buat baru!
+		fmt.Println("⚠️ User tidak ditemukan, melakukan Auto-Register untuk Testing...")
+
+		googleUID := payload.UID
+
+		newAdmin := &models.Admin{
+			User: models.User{
+				Name:       payload.Name,
+				Email:      payload.Email,
+				GoogleUID:  &googleUID, // Set default role
+				IsVerified: "verified", // Langsung verif biar bisa login
+			},
+			Role: "auditor", // Set role admin juga
+		}
+
+		// Panggil Repo untuk simpan (Lihat langkah 2 dibawah)
+		createdAdmin, errCreate := s.repo.CreateTestAdmin(newAdmin)
+		if errCreate != nil {
+			return nil, fmt.Errorf("gagal auto-register: %v", errCreate)
+		}
+
+		// Override variabel 'admin' dengan yang baru dibuat
+		admin = createdAdmin
+
+		// === 🔔 TRIGGER NOTIFIKASI USER BARU DISINI ===
+		go func() {
+			// 1. Ambil Token semua Admin LAINNYA (misal Super Admin)
+			targetRole := "auditor"
+			tokens, _ := s.repo.GetTokensByRole(targetRole)
+
+			if len(tokens) > 0 {
+				title := "User Baru via Google! 🚀"
+				body := fmt.Sprintf("User %s baru saja Auto-Register lewat Google Login.", payload.Name)
+
+				// 👇 SIAPKAN DATA NAVIGASI
+				// Ingat: Value-nya HARUS String semua
+				navData := map[string]string{
+					"screen_type":  "USER_DETAIL",                          // Kode halaman
+					"user_id":      fmt.Sprintf("%d", createdAdmin.UserID), // ID User yang baru dibuat
+					"click_action": "FLUTTER_NOTIFICATION_CLICK",           // (Opsional, standard firebase)
+				}
+
+				// Kirim Notif
+				utils.SendNotificationToMany(tokens, title, body, navData)
+				fmt.Println("✅ Notifikasi Auto-Register dikirim!")
+			}
+		}()
+		// ===============================================
 	}
+	// === 🔥 END MODIFIKASI 🔥 ===
 
 	// === LOGIC SUKSES (ADMIN KETEMU) ✅ ===
 
@@ -66,4 +115,17 @@ func (s *authService) LoginAdmin(googleIDToken string) (*models.LoginResponse, e
 		RefreshToken: refreshTokenStr,
 		// User: admin.User, // Opsional: kembalikan data profil admin
 	}, nil
+}
+
+func (s *authService) UpdateFCMToken(adminID int64, token string) error {
+	// Bisa tambah validasi disini kalau mau (misal token gak boleh kosong)
+	if token == "" {
+		return nil // Atau return error, tergantung kebutuhan
+	}
+	return s.repo.UpdateFCMToken(adminID, token)
+}
+
+func (s *authService) GetTokensByRole(role string) ([]string, error) {
+	// Panggil Repository
+	return s.repo.GetTokensByRole(role)
 }
